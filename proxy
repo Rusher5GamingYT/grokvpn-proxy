@@ -1,0 +1,79 @@
+'use client';
+import { useState } from 'react';
+
+const countries = [
+  { code: 'us', name: 'United States', flag: '🇺🇸' },
+  { code: 'gb', name: 'United Kingdom', flag: '🇬🇧' },
+  { code: 'de', name: 'Germany', flag: '🇩🇪' },
+  { code: 'ca', name: 'Canada', flag: '🇨🇦' },
+];
+
+export default function GrokVPNProxy() {
+  const [url, setUrl] = useState('https://steamcommunity.com/workshop/');
+  const [selectedCountry, setSelectedCountry] = useState(countries[0]);
+  const [iframeSrc, setIframeSrc] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleGo = () => {
+    setLoading(true);
+    const proxied = `/api/proxy?url=${encodeURIComponent(url)}&country=${selectedCountry.code}`;
+    setIframeSrc(proxied);
+    setLoading(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-950 text-white flex flex-col">
+      <header className="border-b border-gray-800 p-4 flex flex-wrap items-center gap-4 bg-gray-900">
+        <input
+          type="text"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-5 py-3 text-lg"
+          placeholder="https://steamcommunity.com/workshop/"
+        />
+        <div className="flex gap-2">
+          {countries.map((c) => (
+            <button
+              key={c.code}
+              onClick={() => setSelectedCountry(c)}
+              className={`px-4 py-2 rounded-xl text-2xl ${selectedCountry.code === c.code ? 'bg-blue-600 ring-2 ring-blue-400' : 'bg-gray-800 hover:bg-gray-700'}`}
+            >
+              {c.flag}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={handleGo}
+          disabled={loading}
+          className="bg-blue-600 hover:bg-blue-700 px-8 py-3 rounded-xl font-bold"
+        >
+          {loading ? 'Loading...' : 'Go'}
+        </button>
+      </header>
+
+      <div className="flex flex-1 overflow-hidden">
+        <div className="w-80 border-r border-gray-800 bg-gray-900 p-6 hidden md:block">
+          <h2 className="text-2xl font-bold mb-6">Grok AI</h2>
+          <div className="space-y-4">
+            <button className="w-full py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl">📋 Summarize Page</button>
+            <button className="w-full py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl">🌐 Translate</button>
+            <button className="w-full py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl">🇨🇦 Explain as if in {selectedCountry.name}</button>
+          </div>
+        </div>
+
+        <div className="flex-1 bg-black relative">
+          {iframeSrc ? (
+            <iframe src={iframeSrc} className="w-full h-full" sandbox="allow-scripts allow-same-origin allow-popups" />
+          ) : (
+            <div className="h-full flex items-center justify-center text-center p-8">
+              <div className="max-w-md">
+                <p className="text-3xl mb-4">🚀 GrokVPN Proxy Ready</p>
+                <p className="text-gray-400">Use on phone hotspot for best bypass of FortiGuard</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
