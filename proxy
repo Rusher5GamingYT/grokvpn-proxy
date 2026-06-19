@@ -28,51 +28,57 @@ export default function GrokVPNProxy() {
           type="text"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-5 py-3 text-lg"
+          className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-5 py-3 text-lg focus:outline-none focus:border-blue-500"
           placeholder="https://steamcommunity.com/workshop/"
         />
+        
         <div className="flex gap-2">
           {countries.map((c) => (
             <button
               key={c.code}
               onClick={() => setSelectedCountry(c)}
-              className={`px-4 py-2 rounded-xl text-3xl transition ${selectedCountry.code === c.code ? 'bg-blue-600 ring-2 ring-blue-400' : 'bg-gray-800 hover:bg-gray-700'}`}
+              className={`px-4 py-3 rounded-xl text-3xl transition-all ${selectedCountry.code === c.code ? 'bg-blue-600 ring-2 ring-blue-400 scale-110' : 'bg-gray-800 hover:bg-gray-700'}`}
             >
               {c.flag}
             </button>
           ))}
         </div>
+
         <button
           onClick={handleGo}
           disabled={loading}
-          className="bg-blue-600 hover:bg-blue-700 px-8 py-3 rounded-xl font-bold"
+          className="bg-blue-600 hover:bg-blue-700 px-10 py-3 rounded-xl font-bold text-lg disabled:opacity-50"
         >
           {loading ? 'Loading...' : 'Go'}
         </button>
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <div className="w-80 border-r border-gray-800 bg-gray-900 p-6 hidden md:block">
-          <h2 className="text-2xl font-bold mb-6">Grok AI Tools</h2>
+        {/* Grok AI Sidebar */}
+        <div className="w-80 border-r border-gray-800 bg-gray-900 p-6 hidden md:block overflow-auto">
+          <h2 className="text-2xl font-bold mb-6">🔧 Grok AI Tools</h2>
           <div className="space-y-4">
-            <button className="w-full py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl">📋 Summarize Page</button>
-            <button className="w-full py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl">🌐 Translate</button>
-            <button className="w-full py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl">Explain as if in {selectedCountry.name}</button>
+            <button className="w-full py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl text-left px-5">📋 Summarize Page</button>
+            <button className="w-full py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl text-left px-5">🌐 Translate Page</button>
+            <button className="w-full py-4 bg-gray-800 hover:bg-gray-700 rounded-2xl text-left px-5">Explain as if in {selectedCountry.name}</button>
           </div>
         </div>
 
+        {/* Proxy View */}
         <div className="flex-1 bg-black relative">
           {iframeSrc ? (
-            <iframe 
-              src={iframeSrc} 
-              className="w-full h-full border-0" 
+            <iframe
+              src={iframeSrc}
+              className="w-full h-full border-0"
               sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+              title="Proxied Steam Workshop"
             />
           ) : (
             <div className="h-full flex items-center justify-center text-center p-8">
               <div>
                 <p className="text-3xl mb-4">🚀 GrokVPN Proxy Ready</p>
-                <p className="text-gray-400">Use phone hotspot for best results</p>
+                <p className="text-gray-400 mb-6">Select country flag → Click Go</p>
+                <p className="text-sm text-amber-400">💡 Best on phone hotspot (mobile data)</p>
               </div>
             </div>
           )}
@@ -80,4 +86,41 @@ export default function GrokVPNProxy() {
       </div>
     </div>
   );
+}
+import { NextRequest, NextResponse } from 'next/server';
+
+export async function GET(req: NextRequest) {
+  const target = req.nextUrl.searchParams.get('url');
+  
+  if (!target) {
+    return NextResponse.json({ error: 'Missing URL' }, { status: 400 });
+  }
+
+  try {
+    const response = await fetch(target, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      }
+    });
+
+    let html = await response.text();
+
+    // Rewrite links so navigation stays inside proxy
+    html = html.replace(
+      /(href|src)=["']\/([^"']*)["']/g, 
+      '$1="/api/proxy?url=https://steamcommunity.com/$2"'
+    );
+    html = html.replace(
+      /(href|src)=["'](https:\/\/steamcommunity\.com[^"']*)["']/g, 
+      '$1="/api/proxy?url=$2"'
+    );
+
+    return new NextResponse(html, {
+      headers: { 'Content-Type': 'text/html' }
+    });
+  } catch (error) {
+    return NextResponse.json({ 
+      error: 'Proxy failed. Try using phone mobile hotspot.' 
+    }, { status: 500 });
+  }
 }
